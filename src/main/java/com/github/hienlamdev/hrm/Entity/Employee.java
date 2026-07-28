@@ -12,5 +12,9 @@ public class Employee {
     private long id;
     private String fullName;
     private double salary;
+    private String email;
 
+    private String department;
+
+    private String avatarUrl;
 }

@@ -2,6 +2,9 @@ package com.github.hienlamdev.hrm.Config;
 
 import com.github.hienlamdev.hrm.Entity.JwtProvider;
 import com.github.hienlamdev.hrm.Service.UserDetailServiceCustom;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.MalformedJwtException;
+import io.jsonwebtoken.SignatureException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,31 +34,27 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         try {
-            // 1. Lấy chuỗi JWT từ Header Authorization
             String jwt = getJwtFromRequest(request);
 
-            // 2. Validate Token
             if (StringUtils.hasText(jwt) && jwtProvider.validateToken(jwt)) {
-                // 3. Lấy username từ Token
                 String username = jwtProvider.getUsernameFromJwt(jwt);
-
-                // 4. Load UserDetails từ Database
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
 
-                // 5. Tạo đối tượng Authentication
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
 
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-                // 6. Lưu vào SecurityContextHolder
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
+        } catch (ExpiredJwtException ex) {
+            request.setAttribute("JWT_ERROR", "Token expired");
+        } catch (SignatureException | MalformedJwtException ex) {
+            request.setAttribute("JWT_ERROR", "Invalid signature or malformed token");
         } catch (Exception ex) {
             log.error("Could not set user authentication in security context", ex);
+            request.setAttribute("JWT_ERROR", "Authentication failed: " + ex.getMessage());
         }
 
-        // Chuyển request sang Filter tiếp theo trong chuỗi
         filterChain.doFilter(request, response);
     }
 

@@ -56,15 +56,19 @@ public class JwtProvider {
             return true;
         } catch (SignatureException ex) {
             log.error("Invalid JWT signature");
+            throw ex;
         } catch (MalformedJwtException ex) {
             log.error("Invalid JWT token");
+            throw ex;
         } catch (ExpiredJwtException ex) {
             log.error("Expired JWT token");
+            throw ex;
         } catch (UnsupportedJwtException ex) {
             log.error("Unsupported JWT token");
+            throw ex;
         } catch (IllegalArgumentException ex) {
             log.error("JWT claims string is empty");
+            throw ex;
         }
-        return false;
     }
 }
